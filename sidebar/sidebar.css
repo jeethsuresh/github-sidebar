@@ -146,6 +146,10 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
   padding: 6px 12px;
   font-size: 11px;
   font-weight: 600;
@@ -223,14 +227,14 @@ body {
   gap: 8px;
   cursor: default;
 }
-.workflow-page-link {
+.workflow-details {
   flex: 1;
   min-width: 0;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
 }
-.workflow-page-link:hover .workflow-name { color: #0550ae; }
+.workflow-page-link {
+  text-decoration: none;
+}
+.workflow-page-link:hover { color: #0550ae; text-decoration: underline; }
 .workflow-name { font-weight: 500; color: #0969da; }
 .workflow-path { font-size: 11px; color: #57606a; margin-top: 2px; }
 .workflow-runs { margin-top: 6px; font-size: 11px; }

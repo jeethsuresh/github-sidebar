@@ -207,10 +207,10 @@ function setCollapsedSections(sections) {
 function renderCollapsibleSection(repoKey, sectionId, title, contentHtml) {
   return `
     <div class="collapsible-section" data-repo="${escapeHtml(repoKey)}" data-section-id="${escapeHtml(sectionId)}">
-      <div class="section-header" role="button" tabindex="0">
+      <button type="button" class="section-header" aria-expanded="true">
         <span class="section-chevron" aria-hidden="true">▼</span>
         <span class="section-title-text">${escapeHtml(title)}</span>
-      </div>
+      </button>
       <div class="section-body">${contentHtml}</div>
     </div>`;
 }
@@ -221,7 +221,7 @@ function renderRepoSection(repoKey, data) {
   let html = `
     <div class="repo-section" data-repo="${escapeHtml(repoKey)}">
       <div class="repo-section-header">
-        <button type="button" class="repo-section-toggle" aria-label="Collapse repository" title="Collapse/expand"></button>
+        <button type="button" class="repo-section-toggle" aria-label="Toggle repository" aria-expanded="true" title="Collapse/expand"></button>
         <a href="${repoUrl}" target="_blank" class="repo-section-link">${escapeHtml(repoKey)}</a>
         <button type="button" class="remove-repo-btn" data-repo="${escapeHtml(repoKey)}" title="Remove repo from sidebar">×</button>
       </div>
@@ -287,14 +287,15 @@ function renderRepoSection(repoKey, data) {
       const runsHtml = runs.length > 0
         ? runs.map(r => `<a href="${escapeHtml(r.html_url)}" target="_blank" class="workflow-run-item" title="Started by @${escapeHtml(r.actor)}">Run #${r.run_number}</a> <span class="workflow-run-status workflow-run-status-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>`).join('<br>')
         : '';
-      const workflowPageUrl = `https://github.com/${owner}/${repo}/actions/workflows/${encodeURIComponent(w.path)}`;
+      const filename = w.path.split('/').pop();
+      const workflowPageUrl = `https://github.com/${owner}/${repo}/actions/workflows/${encodeURIComponent(filename)}`;
       sectionHtml += `
         <div class="workflow-row" data-owner="${escapeHtml(owner)}" data-repo="${escapeHtml(repo)}" data-workflow-id="${w.id}" data-name="${escapeHtml(w.name)}" data-path="${escapeHtml(w.path)}">
-          <a href="${escapeHtml(workflowPageUrl)}" target="_blank" rel="noopener" class="workflow-page-link">
-            <span class="workflow-name">${escapeHtml(w.name)}</span>
+          <div class="workflow-details">
+            <a href="${escapeHtml(workflowPageUrl)}" target="_blank" rel="noopener" class="workflow-page-link workflow-name">${escapeHtml(w.name)}</a>
             <div class="workflow-path">${escapeHtml(w.path)}</div>
             <div class="workflow-runs">${runsHtml}</div>
-          </a>
+          </div>
           <button type="button" class="workflow-run-dispatch-btn" title="Run workflow">Run</button>
         </div>
       `;
@@ -534,6 +535,7 @@ function delegateRepoToggle(e) {
   const repoKey = section.dataset.repo;
   section.classList.toggle('collapsed');
   const collapsed = section.classList.contains('collapsed');
+  btn.setAttribute('aria-expanded', String(!collapsed));
   const repos = getCollapsedRepos().filter(r => r !== repoKey);
   if (collapsed) repos.push(repoKey);
   setCollapsedRepos(repos);
@@ -550,6 +552,7 @@ function delegateSectionToggle(e) {
   const sectionId = collapsible.dataset.sectionId;
   collapsible.classList.toggle('collapsed');
   const collapsed = collapsible.classList.contains('collapsed');
+  header.setAttribute('aria-expanded', String(!collapsed));
   const sections = getCollapsedSections();
   const repoSections = sections[repoKey] || [];
   const set = new Set(repoSections);
@@ -561,12 +564,18 @@ function delegateSectionToggle(e) {
 function applyCollapsedState() {
   const collapsedRepos = getCollapsedRepos();
   reposEl.querySelectorAll('.repo-section').forEach(section => {
-    if (collapsedRepos.includes(section.dataset.repo)) section.classList.add('collapsed');
+    if (collapsedRepos.includes(section.dataset.repo)) {
+      section.classList.add('collapsed');
+      section.querySelector('.repo-section-toggle').setAttribute('aria-expanded', 'false');
+    }
   });
   const collapsedSections = getCollapsedSections();
   reposEl.querySelectorAll('.collapsible-section').forEach(el => {
     const list = collapsedSections[el.dataset.repo];
-    if (list && list.includes(el.dataset.sectionId)) el.classList.add('collapsed');
+    if (list && list.includes(el.dataset.sectionId)) {
+      el.classList.add('collapsed');
+      el.querySelector('.section-header').setAttribute('aria-expanded', 'false');
+    }
   });
 }
 
@@ -622,12 +631,6 @@ async function refresh() {
     reposEl.addEventListener('click', delegateRemoveRepo);
     reposEl.addEventListener('click', delegateRepoToggle);
     reposEl.addEventListener('click', delegateSectionToggle);
-    reposEl.addEventListener('keydown', (e) => {
-      if (e.target.closest('.section-header') && (e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault();
-        e.target.closest('.section-header').click();
-      }
-    });
   } catch (err) {
     showError(err.message || 'Failed to load');
   } finally {
